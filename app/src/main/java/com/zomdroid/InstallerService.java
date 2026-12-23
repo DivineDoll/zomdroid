@@ -109,7 +109,7 @@ public class InstallerService extends Service implements TaskProgressListener {
         }
         executorService.submit(() -> {
             try {
-                installGameFromZip(gameInstance, gameFilesArchiveUri);
+                installGameFromArchive(gameInstance, gameFilesArchiveUri);
             } catch (Exception e) {
                 finishWithError(getString(R.string.dialog_title_failed_to_create_instance), e.toString());
                 return;
@@ -244,12 +244,23 @@ public class InstallerService extends Service implements TaskProgressListener {
         this.taskState.postValue(new TaskState(title, error, -1, 0, false, true));
     }
 
-    private void installGameFromZip(GameInstance gameInstance, Uri zipUri) throws IOException {
+    private void installGameFromArchive(GameInstance gameInstance, Uri archiveUri) throws IOException {
         ContentResolver contentResolver = getApplicationContext().getContentResolver();
 
-        try (InputStream inputStream = contentResolver.openInputStream(zipUri)) {
-            long fileSize = FileUtils.queryFileSize(contentResolver, zipUri);
-            FileUtils.extractZipToDisk(inputStream, gameInstance.getGamePath(), this, fileSize);
+        // Detect file type from URI or filename
+        String fileName = archiveUri.getLastPathSegment();
+        String mimeType = contentResolver.getType(archiveUri);
+
+        try (InputStream inputStream = contentResolver.openInputStream(archiveUri)) {
+            if (fileName != null && fileName.toLowerCase().endsWith(".rar")) {
+                // Extract RAR archive
+                long fileSize = (mimeType != null) ? -1 : 0;
+                FileUtils.extractRarToDisk(inputStream, gameInstance.getGamePath(), this, fileSize);
+            } else {
+                // Default to ZIP extraction
+                long fileSize = FileUtils.queryFileSize(contentResolver, archiveUri);
+                FileUtils.extractZipToDisk(inputStream, gameInstance.getGamePath(), this, fileSize);
+            }
         }
     }
 

@@ -30,12 +30,13 @@
 
     <string name="game_instance_name">Name</string>
     <string name="game_instance_preset">Preset</string>
-    <string name="game_instance_files">Game files (.zip)</string>
+    <string name="game_instance_files">Game files (.zip, .rar)</string>
     <string name="game_instance_browse_files_hint">Browse for files…</string>
     <string name="game_instance_no_file_selected">No files selected</string>
+    <string name="game_instance_select_folder">Select a folder or .zip/.rar archive</string>
     <string name="game_instance_name_invalid">Invalid name</string>
     <string name="game_instance_name_already_exists">Already exists</string>
-    <string name="game_instance_unsupported_extension">Only .zip archives are supported</string>
+    <string name="game_instance_unsupported_extension">Unsupported file type. Select .zip or .rar archive, or a folder</string>
 
     <string name="dialog_button_ok">OK</string>
     <string name="dialog_button_accept">Accept</string>

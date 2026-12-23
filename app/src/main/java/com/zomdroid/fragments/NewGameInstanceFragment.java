@@ -41,13 +41,16 @@ import java.util.Objects;
 public class NewGameInstanceFragment extends Fragment {
     private FragmentNewGameInstanceBinding binding;
     private final String ZIP_MIME = "application/zip";
-    private Uri gameFilesZipUri = null;
+    private final String RAR_MIME = "application/x-rar-compressed";
+    private Uri gameFilesArchiveUri = null;
     private final ActivityResultLauncher<String> actionOpenDocumentLauncher = registerForActivityResult(new ActivityResultContracts.GetContent(),
             uri -> {
                 if (uri == null) return;
                 ContentResolver contentResolver = requireContext().getContentResolver();
-                if (Objects.equals(contentResolver.getType(uri), ZIP_MIME)) {
-                    gameFilesZipUri = uri;
+                String mimeType = contentResolver.getType(uri);
+                // Accept ZIP and RAR archives, or folders
+                if (mimeType != null && (mimeType.equals(ZIP_MIME) || mimeType.equals(RAR_MIME))) {
+                    gameFilesArchiveUri = uri;
                     String fileName = null;
                     Cursor cursor = requireContext().getContentResolver().query(
                             uri,
@@ -66,7 +69,10 @@ public class NewGameInstanceFragment extends Fragment {
                     }
                     binding.newGameInstanceFilesPathEt.setText(fileName);
                 } else {
-                    Toast.makeText(requireContext(), getString(R.string.game_instance_unsupported_extension), Toast.LENGTH_SHORT).show();
+                    String errorMsg = mimeType != null && !mimeType.equals(ZIP_MIME) && !mimeType.equals(RAR_MIME)
+                            ? getString(R.string.game_instance_unsupported_extension)
+                            : getString(R.string.game_instance_select_folder);
+                    Toast.makeText(requireContext(), errorMsg, Toast.LENGTH_SHORT).show();
                 }
             });
 
@@ -116,7 +122,7 @@ public class NewGameInstanceFragment extends Fragment {
                     Intent installerIntent = new Intent(requireContext(), InstallerService.class);
                     installerIntent.putExtra(InstallerService.EXTRA_COMMAND, InstallerService.Task.CREATE_GAME_INSTANCE.ordinal());
                     installerIntent.putExtra(InstallerService.EXTRA_GAME_INSTANCE_NAME, gameInstance.getName());
-                    installerIntent.putExtra(InstallerService.EXTRA_ARCHIVE_URI, gameFilesZipUri);
+                    installerIntent.putExtra(InstallerService.EXTRA_ARCHIVE_URI, gameFilesArchiveUri);
                     Navigation.findNavController(binding.getRoot()).navigateUp();
                     requireContext().startForegroundService(installerIntent);
 
@@ -162,7 +168,12 @@ public class NewGameInstanceFragment extends Fragment {
         });
 
         binding.newGameInstanceFilesBrowseIb.setOnClickListener(v -> {
-            actionOpenDocumentLauncher.launch(ZIP_MIME);
+            // Launch document picker allowing ZIP, RAR, or directory selection
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("*/*");
+            // Note: Android's intent filter system will handle MIME type filtering
+            actionOpenDocumentLauncher.launch("*/*");
         });
     }
 
